@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MixIQ — Marketing Mix Optimizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #0c0c0f;
+  --bg2: #13131a;
+  --bg3: #1a1a24;
+  --bg4: #21212e;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0eff5;
+  --text2: #9896aa;
+  --text3: #5e5c70;
+  --accent: #c8ff57;
+  --accent2: #57c8ff;
+  --accent3: #ff6b6b;
+  --accent4: #ffb347;
+  --green: #4ade80;
+  --red: #f87171;
+  --amber: #fbbf24;
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --radius: 12px;
+  --radius-sm: 6px;
+  --budget: 5000000;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── HEADER ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 100;
+}
+.logo {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.budget-pill {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 100px;
+  padding: 6px 14px;
+  color: var(--accent);
+}
+.scenario-btns { display: flex; gap: 6px; }
+.btn {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn:hover { background: var(--bg3); color: var(--text); border-color: var(--border2); }
+.btn.primary { background: var(--accent); color: #0c0c0f; border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { background: #d4ff6e; }
+.btn.active { background: var(--bg3); color: var(--text); border-color: var(--border2); }
+
+/* ── TABS ── */
+.tabs-row {
+  display: flex;
+  gap: 2px;
+  padding: 16px 32px 0;
+  border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 16px;
+  background: transparent;
+  border: none;
+  color: var(--text3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.15s;
+}
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── MAIN LAYOUT ── */
+.main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+
+/* ── METRIC CARDS ── */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+.kpi {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.kpi.kpi-rev::before { background: var(--accent); }
+.kpi.kpi-roas::before { background: var(--accent2); }
+.kpi.kpi-profit::before { background: var(--green); }
+.kpi.kpi-remaining::before { background: var(--accent4); }
+.kpi-label { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+.kpi-val { font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -1px; }
+.kpi.kpi-rev .kpi-val { color: var(--accent); }
+.kpi.kpi-roas .kpi-val { color: var(--accent2); }
+.kpi.kpi-profit .kpi-val { color: var(--green); }
+.kpi.kpi-remaining .kpi-val { }
+.kpi-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+.kpi-delta { font-family: var(--font-mono); font-size: 11px; margin-top: 6px; }
+.delta-up { color: var(--green); }
+.delta-dn { color: var(--red); }
+
+/* ── GRID ── */
+.grid-2 { display: grid; grid-template-columns: 420px 1fr; gap: 16px; margin-bottom: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+/* ── PANELS ── */
+.panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.panel-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel-title span { font-family: var(--font-mono); font-size: 11px; font-weight: 400; }
+
+/* ── SLIDERS ── */
+.slider-row {
+  display: grid;
+  grid-template-columns: 130px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.slider-ch {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ch-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.slider-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text3); text-align: right; line-height: 1.4; }
+.slider-meta b { color: var(--text2); font-weight: 500; display: block; }
+
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--bg4);
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: 2px solid var(--bg2);
+  transition: transform 0.1s;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+input[type=range]::-moz-range-thumb {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: 2px solid var(--bg2);
+}
+
+.alloc-bar-wrap { position: relative; height: 3px; border-radius: 2px; background: var(--bg4); margin-top: 2px; }
+.alloc-bar-fill { position: absolute; top: 0; left: 0; height: 100%; border-radius: 2px; transition: width 0.2s; }
+
+/* ── BUDGET TOTALIZER ── */
+.totalizer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--bg3);
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.total-num { font-size: 15px; font-weight: 500; }
+
+/* ── TABLE ── */
+.ch-table { width: 100%; border-collapse: collapse; }
+.ch-table th {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  text-align: right;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+.ch-table th:first-child { text-align: left; }
+.ch-table td { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; text-align: right; vertical-align: middle; }
+.ch-table td:first-child { text-align: left; }
+.ch-table tr:last-child td { border-bottom: none; }
+.ch-name-cell { display: flex; align-items: center; gap: 8px; }
+.ch-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+.roas-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 100px;
+  font-weight: 500;
+}
+.roas-high { background: rgba(74,222,128,0.12); color: var(--green); }
+.roas-mid { background: rgba(251,191,36,0.12); color: var(--amber); }
+.roas-low { background: rgba(248,113,113,0.12); color: var(--red); }
+.vs-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.vs-up { background: rgba(74,222,128,0.1); color: var(--green); }
+.vs-dn { background: rgba(248,113,113,0.1); color: var(--red); }
+.vs-flat { background: var(--bg4); color: var(--text3); }
+
+/* ── INSIGHTS ── */
+.insight-item {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.insight-item:last-child { margin-bottom: 0; }
+.insight-warn { background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.15); color: #e8d599; }
+.insight-alert { background: rgba(248,113,113,0.07); border: 1px solid rgba(248,113,113,0.15); color: #f4a5a5; }
+.insight-ok { background: rgba(74,222,128,0.07); border: 1px solid rgba(74,222,128,0.15); color: #9de9b8; }
+.insight-info { background: rgba(87,200,255,0.07); border: 1px solid rgba(87,200,255,0.15); color: #a5d8f4; }
+.insight-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+/* ── SCENARIOS ── */
+.scenario-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+}
+.scenario-card:hover { border-color: var(--border2); background: var(--bg4); }
+.scenario-card.active { border-color: var(--accent); }
+.scenario-card.active::after {
+  content: '✓';
+  position: absolute;
+  top: 10px; right: 12px;
+  color: var(--accent);
+  font-size: 12px;
+}
+.sc-name { font-weight: 500; font-size: 13px; margin-bottom: 3px; }
+.sc-desc { font-size: 11px; color: var(--text3); }
+.sc-roas { font-family: var(--font-mono); font-size: 11px; color: var(--text2); margin-top: 6px; }
+
+/* ── SEASONAL ── */
+.seasonal-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
+.month-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.month-card:hover { border-color: var(--border2); }
+.month-card.active { border-color: var(--accent); background: rgba(200,255,87,0.07); }
+.month-name { font-size: 11px; font-weight: 500; color: var(--text2); margin-bottom: 4px; }
+.month-mult { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+.month-tag { font-size: 9px; color: var(--text3); margin-top: 2px; }
+
+/* ── CHANNEL MULTIPLIERS ── */
+.mult-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.mult-row:last-child { border-bottom: none; }
+.mult-val { font-family: var(--font-mono); font-size: 12px; color: var(--accent4); }
+
+/* ── CHART CONTAINERS ── */
+.chart-wrap { position: relative; }
+
+/* ── STATUS BAR ── */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+.status-ok { background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.2); color: #9de9b8; }
+.status-warn { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.2); color: #f0d077; }
+.status-err { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.2); color: #f4a5a5; }
+
+/* ── TABS CONTENT ── */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ── COMPARE SCENARIO ── */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.compare-header { font-family: var(--font-display); font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+
+/* ── FOOTER ── */
+.footer { text-align: center; padding: 24px; color: var(--text3); font-size: 11px; border-top: 1px solid var(--border); margin-top: 32px; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.panel { animation: fadeIn 0.3s ease; }
+.kpi { animation: fadeIn 0.3s ease; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    MixIQ
+  </div>
+  <div class="header-right">
+    <div class="budget-pill">Budget: ₹50,00,000 / month</div>
+    <div class="scenario-btns">
+      <button class="btn" onclick="applyScenario('historical')">Historical</button>
+      <button class="btn" onclick="applyScenario('optimal')">Optimal mix</button>
+      <button class="btn" onclick="applyScenario('even')">Even split</button>
+      <button class="btn primary" onclick="applyScenario('aggressive')">Aggressive growth</button>
+    </div>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs-row">
+  <button class="tab-btn active" onclick="switchTab('optimizer')">Optimizer</button>
+  <button class="tab-btn" onclick="switchTab('seasonal')">Seasonal planner</button>
+  <button class="tab-btn" onclick="switchTab('compare')">Scenario compare</button>
+  <button class="tab-btn" onclick="switchTab('insights')">Channel insights</button>
+</div>
+
+<main class="main">
+
+<!-- TAB: OPTIMIZER -->
+<div class="tab-content active" id="tab-optimizer">
+
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div class="grid-2">
+    <!-- LEFT: SLIDERS -->
+    <div class="panel">
+      <div class="panel-title">
+        Budget allocation
+        <span id="alloc-status-label"></span>
+      </div>
+      <div id="status-bar-wrap"></div>
+      <div id="sliders-container"></div>
+      <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">
+        <button class="btn" onclick="applyScenario('optimal')" style="font-size:11px">Apply optimal ↑</button>
+        <button class="btn" onclick="applyScenario('even')" style="font-size:11px">Even split</button>
+        <button class="btn" onclick="applyScenario('historical')" style="font-size:11px">Reset</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: CHARTS -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel" style="flex:1">
+        <div class="panel-title">Revenue by channel <span>projected vs historical</span></div>
+        <div class="chart-wrap" style="height:220px">
+          <canvas id="chart-bar" role="img" aria-label="Projected vs historical revenue by channel"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Allocation mix <span>% of ₹50L</span></div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div class="chart-wrap" style="height:140px;width:140px;flex-shrink:0">
+            <canvas id="chart-donut" role="img" aria-label="Budget allocation donut chart"></canvas>
+          </div>
+          <div id="donut-legend" style="flex:1;font-size:11px;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHANNEL TABLE -->
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-title">Channel performance matrix</div>
+    <div style="overflow-x:auto">
+      <table class="ch-table" id="ch-table"></table>
+    </div>
+  </div>
+
+  <!-- RECOMMENDATIONS -->
+  <div class="panel">
+    <div class="panel-title">Smart recommendations</div>
+    <div id="recommendations"></div>
+  </div>
+
+</div>
+
+<!-- TAB: SEASONAL PLANNER -->
+<div class="tab-content" id="tab-seasonal">
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-title">Select active month</div>
+    <div class="seasonal-grid" id="seasonal-grid"></div>
+    <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px 14px;font-size:12px;color:var(--text2)">
+      Seasonal multipliers adjust projected ROAS per channel based on typical Indian market patterns (Diwali, year-end, summer, etc.). The optimizer recalculates revenue with these adjustments applied.
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Channel seasonal multipliers <span id="season-label-panel"></span></div>
+      <div id="seasonal-mults"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Seasonal revenue uplift</div>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="chart-seasonal" role="img" aria-label="Revenue by month with seasonality applied"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: SCENARIO COMPARE -->
+<div class="tab-content" id="tab-compare">
+  <div class="grid-3" id="scenario-cards-grid"></div>
+  <div class="panel">
+    <div class="panel-title">Scenario comparison</div>
+    <div class="chart-wrap" style="height:320px">
+      <canvas id="chart-compare" role="img" aria-label="Comparison of projected revenue across scenarios"></canvas>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <div class="panel-title">ROAS comparison by channel</div>
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="chart-compare-roas" role="img" aria-label="ROAS by channel across scenarios"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: INSIGHTS -->
+<div class="tab-content" id="tab-insights">
+  <div class="grid-2" style="margin-bottom:16px">
+    <div class="panel">
+      <div class="panel-title">Historical ROAS by channel</div>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="chart-hist-roas" role="img" aria-label="Historical ROAS by channel bar chart"></canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Diminishing returns curves</div>
+      <div style="margin-bottom:10px;font-size:12px;color:var(--text3)">Projected ROAS as budget allocation % increases</div>
+      <div style="margin-bottom:8px">
+        <select id="curve-channel-select" style="font-size:12px;background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:var(--radius-sm);padding:6px 10px;width:200px;outline:none" onchange="renderCurves()"></select>
+      </div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="chart-curves" role="img" aria-label="Diminishing returns curve for selected channel"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Efficiency frontier — spend vs projected return</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Bubble size = number of conversions. Channels above the diagonal line are outperforming the average ROAS.</div>
+    <div class="chart-wrap" style="height:300px">
+      <canvas id="chart-scatter" role="img" aria-label="Scatter plot of spend vs projected revenue per channel"></canvas>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer class="footer">MixIQ — Marketing Mix Optimizer · Powered by 3 years of historical channel data · ₹50L/month budget</footer>
+
+<script>
+const BUDGET = 5000000;
+
+const CHANNELS = [
+  {name:'Email',         histROAS:7.2, histPct:2,  minPct:1,  maxPct:8,  color:'#c8ff57', saturation:0.70, icon:'✉', category:'owned'},
+  {name:'SMS',           histROAS:5.1, histPct:1,  minPct:0,  maxPct:5,  color:'#4ade80', saturation:0.60, icon:'💬', category:'owned'},
+  {name:'Organic Social',histROAS:4.8, histPct:14, minPct:5,  maxPct:25, color:'#818cf8', saturation:0.85, icon:'◉', category:'organic'},
+  {name:'Affiliate',     histROAS:5.0, histPct:12, minPct:5,  maxPct:20, color:'#f472b6', saturation:0.80, icon:'⇄', category:'performance'},
+  {name:'Influencer',    histROAS:3.3, histPct:13, minPct:5,  maxPct:25, color:'#fb923c', saturation:0.75, icon:'★', category:'performance'},
+  {name:'Insta Reels',   histROAS:3.1, histPct:12, minPct:3,  maxPct:20, color:'#e879f9', saturation:0.80, icon:'▶', category:'paid'},
+  {name:'Google Search', histROAS:4.0, histPct:13, minPct:5,  maxPct:22, color:'#38bdf8', saturation:0.80, icon:'◎', category:'paid'},
+  {name:'YouTube',       histROAS:2.1, histPct:10, minPct:3,  maxPct:18, color:'#f87171', saturation:0.70, icon:'▷', category:'paid'},
+  {name:'Meta Ads',      histROAS:1.9, histPct:13, minPct:3,  maxPct:18, color:'#a78bfa', saturation:0.75, icon:'⬡', category:'paid'},
+  {name:'Google Display',histROAS:1.3, histPct:10, minPct:1,  maxPct:12, color:'#94a3b8', saturation:0.65, icon:'□', category:'paid'},
+];
+
+const SCENARIOS = {
+  historical: {label:'Historical', desc:'Mirror of actual past spend distribution', allocs:{Email:2,SMS:1,'Organic Social':14,Affiliate:12,Influencer:13,'Insta Reels':12,'Google Search':13,YouTube:10,'Meta Ads':13,'Google Display':10}},
+  optimal:    {label:'Optimal mix', desc:'Model-recommended allocation maximising blended ROAS', allocs:{Email:7,SMS:4,'Organic Social':20,Affiliate:16,Influencer:14,'Insta Reels':12,'Google Search':15,YouTube:6,'Meta Ads':4,'Google Display':2}},
+  even:       {label:'Even split', desc:'Equal 10% allocation to all channels', allocs:{Email:10,SMS:10,'Organic Social':10,Affiliate:10,Influencer:10,'Insta Reels':10,'Google Search':10,YouTube:10,'Meta Ads':10,'Google Display':10}},
+  aggressive: {label:'Aggressive growth', desc:'Max spend on high-ROAS owned + performance channels', allocs:{Email:8,SMS:5,'Organic Social':22,Affiliate:18,Influencer:16,'Insta Reels':10,'Google Search':12,YouTube:5,'Meta Ads':3,'Google Display':1}},
+};
+
+const MONTHS = [
+  {name:'Jan', mult:0.85, tag:'post-fest'},
+  {name:'Feb', mult:0.90, tag:'valentines'},
+  {name:'Mar', mult:0.95, tag:'year-end'},
+  {name:'Apr', mult:1.00, tag:'baseline'},
+  {name:'May', mult:0.95, tag:'summer'},
+  {name:'Jun', mult:0.90, tag:'monsoon'},
+  {name:'Jul', mult:0.88, tag:'monsoon'},
+  {name:'Aug', mult:0.95, tag:'onam prep'},
+  {name:'Sep', mult:1.05, tag:'navratri'},
+  {name:'Oct', mult:1.30, tag:'diwali'},
+  {name:'Nov', mult:1.20, tag:'post-diwali'},
+  {name:'Dec', mult:1.15, tag:'year-end'},
+];
+
+const CH_SEASONAL = {
+  'Email':          [0.85,0.90,0.95,1.0,0.95,0.90,0.88,0.95,1.05,1.40,1.25,1.20],
+  'SMS':            [0.85,0.90,0.95,1.0,0.95,0.90,0.88,0.95,1.05,1.35,1.20,1.15],
+  'Organic Social': [0.80,0.95,0.95,1.0,0.90,0.85,0.85,0.95,1.10,1.35,1.20,1.10],
+  'Affiliate':      [0.85,0.90,0.98,1.0,0.95,0.90,0.88,0.95,1.05,1.30,1.20,1.12],
+  'Influencer':     [0.85,0.95,1.00,1.0,0.95,0.88,0.90,1.00,1.10,1.40,1.25,1.10],
+  'Insta Reels':    [0.80,0.92,0.95,1.0,0.92,0.88,0.88,0.95,1.08,1.30,1.18,1.08],
+  'Google Search':  [0.88,0.90,0.96,1.0,0.95,0.90,0.90,0.95,1.05,1.25,1.18,1.10],
+  'YouTube':        [0.85,0.90,0.95,1.0,0.92,0.88,0.88,0.95,1.05,1.20,1.12,1.05],
+  'Meta Ads':       [0.80,0.90,0.93,1.0,0.92,0.87,0.87,0.93,1.03,1.22,1.12,1.04],
+  'Google Display': [0.80,0.88,0.92,1.0,0.92,0.87,0.87,0.93,1.02,1.15,1.08,1.02],
+};
+
+let allocs = {};
+let activeMonth = null;
+let activeScenarioKey = 'historical';
+let charts = {};
+
+CHANNELS.forEach(c => allocs[c.name] = c.histPct);
+
+function roasCurve(baseROAS, saturation, pct) {
+  if(pct <= 0) return 0;
+  const norm = Math.min(pct / 100, 1);
+  return baseROAS * (1 - Math.exp(-saturation * 5 * norm)) / (1 - Math.exp(-saturation * 5));
+}
+
+function seasonalMultiplier(chName, monthIdx) {
+  if(monthIdx === null) return 1;
+  const key = chName === 'Insta Reels' ? 'Insta Reels' : chName;
+  const arr = CH_SEASONAL[key] || CH_SEASONAL[chName];
+  return arr ? arr[monthIdx] : 1;
+}
+
+function projRevenue(ch, pct, monthIdx=null) {
+  const spend = BUDGET * pct / 100;
+  const baseRoas = roasCurve(ch.histROAS, ch.saturation, pct);
+  const seasonal = seasonalMultiplier(ch.name, monthIdx);
+  return spend * baseRoas * seasonal;
+}
+
+function totalAlloc() { return Object.values(allocs).reduce((a,b)=>a+b,0); }
+
+function fmtL(n) {
+  if(n>=10000000) return '₹'+(n/10000000).toFixed(2)+' Cr';
+  if(n>=100000)   return '₹'+(n/100000).toFixed(2)+'L';
+  return '₹'+Math.round(n).toLocaleString('en-IN');
+}
+function fmtK(n) {
+  if(n>=100000) return '₹'+(n/100000).toFixed(1)+'L';
+  return '₹'+Math.round(n/1000)+'K';
+}
+
+function applyScenario(key) {
+  activeScenarioKey = key;
+  const s = SCENARIOS[key];
+  Object.assign(allocs, s.allocs);
+  render();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    const tabs = ['optimizer','seasonal','compare','insights'];
+    b.classList.toggle('active', tabs[i]===name);
+  });
+  document.querySelectorAll('.tab-content').forEach(t=>{
+    t.classList.toggle('active', t.id==='tab-'+name);
+  });
+  if(name==='compare') renderCompareCharts();
+  if(name==='insights') renderInsightCharts();
+  if(name==='seasonal') renderSeasonal();
+}
+
+function render() {
+  renderKPIs();
+  renderStatusBar();
+  renderSliders();
+  renderTable();
+  renderRecommendations();
+  renderBarChart();
+  renderDonut();
+}
+
+function renderKPIs() {
+  const mIdx = activeMonth;
+  const projRev = CHANNELS.reduce((s,c)=>s+projRevenue(c,allocs[c.name],mIdx),0);
+  const histRev = CHANNELS.reduce((s,c)=>s+projRevenue(c,c.histPct,null),0);
+  const projROAS = projRev/BUDGET;
+  const profit = projRev - BUDGET;
+  const delta = projRev - histRev;
+  const deltaSign = delta>=0?'+':'';
+  const total = totalAlloc();
+  const remaining = 100 - total;
+
+  const kpis = [
+    {cls:'kpi-rev', label:'Projected revenue', val:fmtL(projRev), sub: mIdx!==null?`${MONTHS[mIdx].name} with seasonality`:'Based on current allocation', delta:`${deltaSign}${fmtL(Math.abs(delta))} vs historical`, deltaClass: delta>=0?'delta-up':'delta-dn'},
+    {cls:'kpi-roas', label:'Blended ROAS', val:projROAS.toFixed(2)+'x', sub:projROAS>=4?'Excellent · top tier':projROAS>=3?'Good · above average':projROAS>=2?'Fair · room to improve':'Weak · reallocate'},
+    {cls:'kpi-profit', label:'Projected profit', val:fmtL(profit), sub:`Margin: ${((profit/projRev)*100).toFixed(1)}%`},
+    {cls:'kpi-remaining', label:'Budget allocated', val:total+'%', sub:remaining===0?'Fully allocated':remaining>0?`${remaining}% unassigned`:`${Math.abs(remaining)}% over-budget`, delta: remaining!==0?`${fmtL(Math.abs(remaining/100*BUDGET))} ${remaining>0?'free':'over'}`:'', deltaClass: remaining===0?'delta-up':remaining>0?'delta-dn':'delta-dn'},
+  ];
+
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k=>`
+    <div class="kpi ${k.cls}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+      ${k.delta?`<div class="kpi-delta ${k.deltaClass}">${k.delta}</div>`:''}
+    </div>
+  `).join('');
+}
+
+function renderStatusBar() {
+  const total = totalAlloc();
+  const diff = total - 100;
+  let cls='status-ok', icon='✓', msg=`Budget fully allocated (100%)`;
+  if(diff>0.5){cls='status-err';icon='⚠';msg=`Over-allocated by ${diff.toFixed(0)}% — reduce sliders by ₹${fmtL(Math.abs(diff/100*BUDGET))}`;}
+  else if(diff<-0.5){cls='status-warn';icon='○';msg=`${(-diff).toFixed(0)}% unallocated — ₹${fmtL(Math.abs(diff/100*BUDGET))} sitting idle`;}
+  document.getElementById('status-bar-wrap').innerHTML=`<div class="status-bar ${cls}"><span>${icon}</span><span>${msg}</span></div>`;
+  document.getElementById('alloc-status-label').textContent = total+'% used';
+}
+
+function renderSliders() {
+  const mIdx = activeMonth;
+  document.getElementById('sliders-container').innerHTML = CHANNELS.map(c=>{
+    const pct = allocs[c.name];
+    const spend = BUDGET*pct/100;
+    const rev = projRevenue(c,pct,mIdx);
+    const roas = spend>0?(rev/spend):0;
+    const fillW = ((pct-c.minPct)/(c.maxPct-c.minPct)*100).toFixed(1);
+    return `
+    <div class="slider-row">
+      <div class="slider-ch">
+        <div class="ch-dot" style="background:${c.color}"></div>
+        <span>${c.name}</span>
+      </div>
+      <div>
+        <input type="range" min="${c.minPct}" max="${c.maxPct}" step="1" value="${pct}"
+          oninput="allocs['${c.name}']=parseInt(this.value);render()"
+          aria-label="${c.name} budget % slider"
+          style="--fill:${c.color}">
+      </div>
+      <div class="slider-meta">
+        <b>${pct}% · ${fmtK(spend)}</b>
+        <span style="color:${roas>=3.5?'#4ade80':roas>=2?'#fbbf24':'#f87171'}">${roas.toFixed(2)}x</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTable() {
+  const mIdx = activeMonth;
+  const rows = CHANNELS.map(c=>{
+    const pct = allocs[c.name];
+    const spend = BUDGET*pct/100;
+    const rev = projRevenue(c,pct,mIdx);
+    const roas = spend>0?(rev/spend):0;
+    const histRevAmt = projRevenue(c,c.histPct,null);
+    const uplift = histRevAmt>0?((rev-histRevAmt)/histRevAmt*100):0;
+    const rCls = roas>=3.5?'roas-high':roas>=2?'roas-mid':'roas-low';
+    const uCls = uplift>5?'vs-up':uplift<-5?'vs-dn':'vs-flat';
+    const uTxt = uplift>0?`+${uplift.toFixed(0)}%`:uplift<0?`${uplift.toFixed(0)}%`:'~flat';
+    const convEst = Math.round(rev/(c.histROAS*850));
+    return {c,spend,rev,roas,rCls,uCls,uTxt,convEst,pct};
+  }).sort((a,b)=>b.roas-a.roas);
+
+  const thead = `<thead><tr>
+    <th>Channel</th>
+    <th style="text-align:right">Alloc.</th>
+    <th style="text-align:right">Spend</th>
+    <th style="text-align:right">Proj. revenue</th>
+    <th style="text-align:right">ROAS</th>
+    <th style="text-align:right">Est. conversions</th>
+    <th style="text-align:right">vs historical</th>
+  </tr></thead>`;
+
+  const tbody = '<tbody>' + rows.map(r=>`<tr>
+    <td><div class="ch-name-cell"><div class="ch-icon" style="background:${r.c.color}22;color:${r.c.color}">${r.c.icon}</div><span>${r.c.name}</span></div></td>
+    <td style="font-family:var(--font-mono);color:var(--text2)">${r.pct}%</td>
+    <td style="font-family:var(--font-mono);color:var(--text2)">${fmtK(r.spend)}</td>
+    <td style="font-family:var(--font-mono);color:var(--text);font-weight:500">${fmtK(r.rev)}</td>
+    <td><span class="roas-pill ${r.rCls}">${r.roas.toFixed(2)}x</span></td>
+    <td style="font-family:var(--font-mono);color:var(--text2)">${r.convEst.toLocaleString('en-IN')}</td>
+    <td><span class="vs-badge ${r.uCls}">${r.uTxt}</span></td>
+  </tr>`).join('') + '</tbody>';
+
+  document.getElementById('ch-table').innerHTML = thead + tbody;
+}
+
+function renderRecommendations() {
+  const mIdx = activeMonth;
+  const msgs = [];
+  const total = totalAlloc();
+
+  if(Math.abs(total-100)>0.5) {
+    const over = total>100;
+    msgs.push({type:'alert',text:`Budget is ${over?'over':'under'}-allocated by ${Math.abs(total-100).toFixed(0)}%. ${over?'Reduce':'Increase'} channel sliders to reach exactly 100%.`});
+  }
+
+  CHANNELS.forEach(c=>{
+    const pct = allocs[c.name];
+    const spend = BUDGET*pct/100;
+    const rev = projRevenue(c,pct,mIdx);
+    const roas = spend>0?(rev/spend):0;
+    if(c.name==='Google Display' && pct>5) msgs.push({type:'warn',text:`Google Display at ${pct}% (${fmtK(spend)}) — historically dips below 1x. Cap at 2–3% and redirect to Email or Affiliate.`});
+    if(c.name==='Email' && pct<4) msgs.push({type:'warn',text:`Email is underfunded at ${pct}%. Historical ROAS is ${c.histROAS}x — highest of all channels. Every rupee added here is near-certain return.`});
+    if(c.name==='SMS' && pct<3) msgs.push({type:'warn',text:`SMS at ${pct}% is leaving money on the table. ${c.histROAS}x ROAS historically with low saturation ceiling.`});
+    if(roas<1.5 && pct>12) msgs.push({type:'alert',text:`${c.name} is showing diminishing returns at ${pct}% allocation (${roas.toFixed(2)}x ROAS). Consider pulling back 4–6%.`});
+  });
+
+  if(mIdx !== null) {
+    const m = MONTHS[mIdx];
+    if(m.mult >= 1.2) msgs.push({type:'info',text:`${m.name} is a high-seasonality month (${m.mult}x multiplier). Consider increasing Email, Influencer, and Affiliate budgets by 15–20% to capture elevated demand.`});
+    else if(m.mult < 0.92) msgs.push({type:'info',text:`${m.name} is a low-season month (${m.mult}x). Consider shifting paid media spend toward email nurturing and organic content to maintain LTV without overspending.`});
+  }
+
+  const optRev = CHANNELS.reduce((s,c)=>s+projRevenue(c,SCENARIOS.optimal.allocs[c.name],null),0);
+  const curRev = CHANNELS.reduce((s,c)=>s+projRevenue(c,allocs[c.name],null),0);
+  if(optRev > curRev*1.02) msgs.push({type:'ok',text:`Optimal mix projects ${fmtL(optRev)} vs your current ${fmtL(curRev)} — a ${fmtL(optRev-curRev)} uplift opportunity. Click "Optimal mix" to apply.`});
+  else msgs.push({type:'ok',text:`Your current allocation is within 2% of the model-optimal mix. Revenue efficiency is strong.`});
+
+  const topCh = CHANNELS.map(c=>({c,roas:projRevenue(c,allocs[c.name],mIdx)/(BUDGET*allocs[c.name]/100)||0})).sort((a,b)=>b.roas-a.roas)[0];
+  if(topCh) msgs.push({type:'info',text:`Top performing channel: ${topCh.c.name} (${topCh.roas.toFixed(2)}x projected ROAS). This channel is your highest-confidence investment this period.`});
+
+  const icons = {ok:'✓',warn:'⚠',alert:'✕',info:'→'};
+  document.getElementById('recommendations').innerHTML = msgs.map(m=>`
+    <div class="insight-item insight-${m.type}">
+      <span class="insight-icon">${icons[m.type]||'·'}</span>
+      <span>${m.text}</span>
+    </div>`).join('');
+}
+
+function destroyChart(key) {
+  if(charts[key]) { try{charts[key].destroy();}catch(e){} charts[key]=null; }
+}
+
+function renderBarChart() {
+  const mIdx = activeMonth;
+  const labels = CHANNELS.map(c=>c.name);
+  const projData = CHANNELS.map(c=>Math.round(projRevenue(c,allocs[c.name],mIdx)/1000));
+  const histData = CHANNELS.map(c=>Math.round(projRevenue(c,c.histPct,null)/1000));
+  const colors = CHANNELS.map(c=>c.color+'cc');
+
+  destroyChart('bar');
+  charts.bar = new Chart(document.getElementById('chart-bar'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Projected',data:projData,backgroundColor:colors,borderWidth:0,borderRadius:3},
+      {label:'Historical',data:histData,backgroundColor:'rgba(255,255,255,0.05)',borderColor:'rgba(255,255,255,0.15)',borderWidth:1,borderRadius:3,type:'bar'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`₹${ctx.parsed.y}K`}}},
+      scales:{
+        x:{ticks:{color:'#5e5c70',font:{size:10},maxRotation:35},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#5e5c70',font:{size:10},callback:v=>'₹'+v+'K'},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+}
+
+function renderDonut() {
+  const pcts = CHANNELS.map(c=>allocs[c.name]);
+  const colors = CHANNELS.map(c=>c.color);
+
+  destroyChart('donut');
+  charts.donut = new Chart(document.getElementById('chart-donut'),{
+    type:'doughnut',
+    data:{labels:CHANNELS.map(c=>c.name),datasets:[{data:pcts,backgroundColor:colors,borderWidth:2,borderColor:'#13131a'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed}%`}}}
+    }
+  });
+
+  document.getElementById('donut-legend').innerHTML = CHANNELS.map(c=>`
+    <div style="display:flex;align-items:center;gap:5px">
+      <div style="width:8px;height:8px;border-radius:2px;background:${c.color};flex-shrink:0"></div>
+      <span style="color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px">${c.name}</span>
+      <span style="color:var(--text3);margin-left:auto">${allocs[c.name]}%</span>
+    </div>`).join('');
+}
+
+function renderSeasonal() {
+  const grid = document.getElementById('seasonal-grid');
+  grid.innerHTML = MONTHS.map((m,i)=>`
+    <div class="month-card ${activeMonth===i?'active':''}" onclick="setMonth(${i})">
+      <div class="month-name">${m.name}</div>
+      <div class="month-mult">${m.mult}x</div>
+      <div class="month-tag">${m.tag}</div>
+    </div>`).join('');
+
+  const mIdx = activeMonth !== null ? activeMonth : 3;
+  document.getElementById('season-label-panel').textContent = MONTHS[mIdx].name;
+
+  document.getElementById('seasonal-mults').innerHTML = CHANNELS.map(c=>{
+    const key = c.name === 'Insta Reels' ? 'Insta Reels' : c.name;
+    const arr = CH_SEASONAL[key] || CH_SEASONAL[c.name];
+    const mult = arr ? arr[mIdx] : 1;
+    const pct = ((mult-1)*100).toFixed(0);
+    const sign = pct>0?'+':'';
+    return `<div class="mult-row">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="width:6px;height:6px;border-radius:50%;background:${c.color}"></div>
+        <span style="color:var(--text2)">${c.name}</span>
+      </div>
+      <div class="mult-val">${mult}x <span style="font-size:10px;color:${pct>0?'#4ade80':pct<0?'#f87171':'#94a3b8'}">(${sign}${pct}%)</span></div>
+    </div>`;
+  }).join('');
+
+  const allMonthRevs = MONTHS.map((_,mi)=>Math.round(CHANNELS.reduce((s,c)=>s+projRevenue(c,allocs[c.name],mi),0)/100000));
+  const noSeasonRevs = MONTHS.map(()=>Math.round(CHANNELS.reduce((s,c)=>s+projRevenue(c,allocs[c.name],null),0)/100000));
+
+  destroyChart('seasonal');
+  charts.seasonal = new Chart(document.getElementById('chart-seasonal'),{
+    type:'bar',
+    data:{labels:MONTHS.map(m=>m.name),datasets:[
+      {label:'With seasonality',data:allMonthRevs,backgroundColor:MONTHS.map((_,i)=>i===mIdx?'#c8ff57cc':'#c8ff5744'),borderWidth:0,borderRadius:3},
+      {label:'No adjustment',data:noSeasonRevs,backgroundColor:'rgba(255,255,255,0.05)',borderColor:'rgba(255,255,255,0.2)',borderWidth:1,type:'line',tension:0.4,pointRadius:3,fill:false,borderDash:[4,4]}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`₹${ctx.parsed.y}L`}}},
+      scales:{
+        x:{ticks:{color:'#5e5c70',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#5e5c70',font:{size:11},callback:v=>'₹'+v+'L'},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+}
+
+function setMonth(idx) {
+  activeMonth = activeMonth===idx ? null : idx;
+  renderSeasonal();
+  render();
+}
+
+function renderCompareCharts() {
+  const scenarioKeys = Object.keys(SCENARIOS);
+  const colors = ['#c8ff57','#57c8ff','#f472b6','#fb923c'];
+  const scColors = {'historical':'#94a3b8','optimal':'#c8ff57','even':'#57c8ff','aggressive':'#fb923c'};
+
+  document.getElementById('scenario-cards-grid').innerHTML = scenarioKeys.map((k,i)=>{
+    const s = SCENARIOS[k];
+    const rev = CHANNELS.reduce((sum,c)=>sum+projRevenue(c,s.allocs[c.name],null),0);
+    const roas = rev/BUDGET;
+    return `<div class="scenario-card ${activeScenarioKey===k?'active':''}" onclick="applyScenario('${k}');switchTab('optimizer')">
+      <div class="sc-name" style="color:${scColors[k]}">${s.label}</div>
+      <div class="sc-desc">${s.desc}</div>
+      <div class="sc-roas">Proj. revenue: ${fmtL(rev)} · ROAS ${roas.toFixed(2)}x</div>
+    </div>`;
+  }).join('');
+
+  const chLabels = CHANNELS.map(c=>c.name);
+  const datasets = scenarioKeys.map((k,i)=>({
+    label: SCENARIOS[k].label,
+    data: CHANNELS.map(c=>Math.round(projRevenue(c,SCENARIOS[k].allocs[c.name],null)/1000)),
+    backgroundColor: colors[i]+'88',
+    borderColor: colors[i],
+    borderWidth: 1,
+    borderRadius: 2
+  }));
+
+  destroyChart('compare');
+  charts.compare = new Chart(document.getElementById('chart-compare'),{
+    type:'bar',
+    data:{labels:chLabels,datasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ₹${ctx.parsed.y}K`}}},
+      scales:{
+        x:{ticks:{color:'#5e5c70',font:{size:10},maxRotation:35},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#5e5c70',font:{size:10},callback:v=>'₹'+v+'K'},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+
+  const roasDatasets = scenarioKeys.map((k,i)=>({
+    label: SCENARIOS[k].label,
+    data: CHANNELS.map(c=>{
+      const pct=SCENARIOS[k].allocs[c.name];
+      const spend=BUDGET*pct/100;
+      return spend>0?parseFloat((projRevenue(c,pct,null)/spend).toFixed(2)):0;
+    }),
+    borderColor: colors[i],
+    backgroundColor: colors[i]+'22',
+    borderWidth: 2,
+    tension: 0.4,
+    fill: false,
+    pointRadius: 4
+  }));
+
+  destroyChart('compareRoas');
+  charts.compareRoas = new Chart(document.getElementById('chart-compare-roas'),{
+    type:'line',
+    data:{labels:chLabels,datasets:roasDatasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.parsed.y}x`}}},
+      scales:{
+        x:{ticks:{color:'#5e5c70',font:{size:10},maxRotation:35},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#5e5c70',font:{size:10},callback:v=>v+'x'},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+}
+
+function renderInsightCharts() {
+  const chLabels = CHANNELS.map(c=>c.name);
+  const histRoas = CHANNELS.map(c=>c.histROAS);
+  const colors = CHANNELS.map(c=>c.color);
+
+  const select = document.getElementById('curve-channel-select');
+  if(select.innerHTML==='') {
+    select.innerHTML = CHANNELS.map(c=>`<option value="${c.name}">${c.name}</option>`).join('');
+  }
+
+  destroyChart('histRoas');
+  charts.histRoas = new Chart(document.getElementById('chart-hist-roas'),{
+    type:'bar',
+    data:{labels:chLabels,datasets:[{
+      label:'Historical ROAS',
+      data:histRoas,
+      backgroundColor:colors.map(c=>c+'99'),
+      borderColor:colors,
+      borderWidth:1,
+      borderRadius:3
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.parsed.x}x ROAS`}}},
+      scales:{
+        x:{ticks:{color:'#5e5c70',font:{size:10},callback:v=>v+'x'},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#9896aa',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+
+  renderCurves();
+  renderScatter();
+}
+
+function renderCurves() {
+  const select = document.getElementById('curve-channel-select');
+  const chName = select.value || CHANNELS[0].name;
+  const ch = CHANNELS.find(c=>c.name===chName);
+  if(!ch) return;
+
+  const pcts = Array.from({length:21},(_,i)=>i*1);
+  const roasVals = pcts.map(p=>parseFloat(roasCurve(ch.histROAS,ch.saturation,p).toFixed(3)));
+
+  destroyChart('curves');
+  charts.curves = new Chart(document.getElementById('chart-curves'),{
+    type:'line',
+    data:{labels:pcts.map(p=>p+'%'),datasets:[{
+      label:'Projected ROAS',
+      data:roasVals,
+      borderColor:ch.color,
+      backgroundColor:ch.color+'22',
+      borderWidth:2,
+      tension:0.4,
+      fill:true,
+      pointRadius:3,
+      pointBackgroundColor:ch.color
+    },{
+      label:'Current allocation',
+      data:pcts.map(p=>p===allocs[chName]?roasCurve(ch.histROAS,ch.saturation,p):null),
+      borderColor:'#ffffff',
+      pointBackgroundColor:'#ffffff',
+      pointRadius:7,
+      pointStyle:'circle',
+      showLine:false
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`ROAS: ${ctx.parsed.y}x at ${ctx.label}`}}},
+      scales:{
+        x:{ticks:{color:'#5e5c70',font:{size:10},maxRotation:0},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#5e5c70',font:{size:10},callback:v=>v+'x'},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+}
+
+function renderScatter() {
+  const mIdx = activeMonth;
+  const scatterData = CHANNELS.map(c=>{
+    const spend = BUDGET*allocs[c.name]/100;
+    const rev = projRevenue(c,allocs[c.name],mIdx);
+    const convEst = Math.round(rev/(c.histROAS*850));
+    return {x:Math.round(spend/1000), y:Math.round(rev/1000), r:Math.max(5,Math.min(20,convEst/20)), label:c.name, color:c.color};
+  });
+
+  destroyChart('scatter');
+  charts.scatter = new Chart(document.getElementById('chart-scatter'),{
+    type:'bubble',
+    data:{datasets: scatterData.map(d=>({
+      label:d.label,
+      data:[{x:d.x,y:d.y,r:d.r}],
+      backgroundColor:d.color+'88',
+      borderColor:d.color,
+      borderWidth:1
+    }))},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: Spend ₹${ctx.parsed.x}K → Rev ₹${ctx.parsed.y}K`}}},
+      scales:{
+        x:{title:{display:true,text:'Spend (₹K)',color:'#5e5c70',font:{size:11}},ticks:{color:'#5e5c70',font:{size:10},callback:v=>'₹'+v+'K'},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{title:{display:true,text:'Revenue (₹K)',color:'#5e5c70',font:{size:11}},ticks:{color:'#5e5c70',font:{size:10},callback:v=>'₹'+v+'K'},grid:{color:'rgba(255,255,255,0.04)'},min:0}
+      }
+    }
+  });
+}
+
+render();
+</script>
+</body>
+</html>
